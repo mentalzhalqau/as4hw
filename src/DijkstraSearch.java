@@ -10,7 +10,6 @@ public class DijkstraSearch<V> extends Search<V> {
         this.unsettledNodes = new HashSet<>();
         this.distances = new HashMap<>();
         this.graph = graph;
-
         dijkstra();
     }
 
