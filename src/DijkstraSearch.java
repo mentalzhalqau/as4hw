@@ -1,41 +1,60 @@
 import java.util.*;
 
 public class DijkstraSearch<V> extends Search<V> {
-    private final Map<V, Double> distances = new HashMap<>();
-    private final PriorityQueue<V> queue = new PriorityQueue<>(Comparator.comparingDouble(this::getShortestDistance));
+    private final Set<V> unsettledNodes;
+    private final Map<V, Double> distances;
+    private final WeightedGraph<V> graph;
 
     public DijkstraSearch(WeightedGraph<V> graph, V source) {
         super(source);
-        for (Vertex<V> v : graph.getVertices()) {
-            distances.put(v.getData(), Double.MAX_VALUE);
-        }
-        distances.put(source, 0.0);
-        queue.add(source);
+        this.unsettledNodes = new HashSet<>();
+        this.distances = new HashMap<>();
+        this.graph = graph;
 
-        runDijkstra(graph);
+        dijkstra();
     }
 
-    private void runDijkstra(WeightedGraph<V> graph) {
-        while (!queue.isEmpty()) {
-            V currentData = queue.poll();
-            marked.add(currentData);
+    public void dijkstra() {
+        distances.put(source, 0D);
+        unsettledNodes.add(source);
 
-            Vertex<V> currentVertex = graph.getVertex(currentData);
+        while (!unsettledNodes.isEmpty()) {
+            V currentNodeData = getVertexWithMinimumWeight(unsettledNodes);
+
+            marked.add(currentNodeData);
+            unsettledNodes.remove(currentNodeData);
+            Vertex<V> currentVertex = graph.getVertex(currentNodeData);
+            if (currentVertex == null) continue;
             for (Map.Entry<Vertex<V>, Double> neighborEntry : currentVertex.getAdjacentVertices().entrySet()) {
                 V neighborData = neighborEntry.getKey().getData();
                 double weight = neighborEntry.getValue();
-                double newDist = getShortestDistance(currentData) + weight;
+                double newDistance = getShortestDistance(currentNodeData) + weight;
 
-                if (newDist < getShortestDistance(neighborData)) {
-                    distances.put(neighborData, newDist);
-                    edgeTo.put(neighborData, currentData);
-                    queue.add(neighborData);
+                if (getShortestDistance(neighborData) > newDistance) {
+                    distances.put(neighborData, newDistance);
+                    edgeTo.put(neighborData, currentNodeData);
+                    unsettledNodes.add(neighborData);
                 }
             }
         }
     }
+    private V getVertexWithMinimumWeight(Set<V> vertices) {
+        V minimum = null;
+        for (V vertex : vertices) {
+            if (minimum == null) {
+                minimum = vertex;
+                continue;
+            }
+
+            if (getShortestDistance(vertex) < getShortestDistance(minimum))
+                minimum = vertex;
+        }
+
+        return minimum;
+    }
 
     private double getShortestDistance(V destination) {
-        return distances.getOrDefault(destination, Double.MAX_VALUE);
+        Double d = distances.get(destination);
+        return (d == null ? Double.MAX_VALUE : d);
     }
 }
